@@ -38,6 +38,47 @@
                     </div>
                 </div>
             @endif
+            @php $tr = \App\Support\Transport\Transport::snapshot(); @endphp
+            @if ($tr['incidents'] > 0 || $tr['expired'] > 0 || $tr['blocked'] > 0)<div class="sm-alert"><div>School bus:
+                @if ($tr['incidents'] > 0){{ $tr['incidents'] }} open {{ $tr['incidents'] === 1 ? 'incident' : 'incidents' }}. @endif
+                @if ($tr['expired'] > 0){{ $tr['expired'] }} {{ $tr['expired'] === 1 ? 'document has' : 'documents have' }} expired. @endif
+                @if ($tr['blocked'] > 0){{ $tr['blocked'] }} {{ $tr['blocked'] === 1 ? 'vehicle is' : 'vehicles are' }} blocked. @endif
+                <a href="{{ route('transport.index') }}">Open Transport</a>.</div></div>@endif
+            @php $corrections = \App\Models\ReportOverride::where('status', 'requested')->count(); @endphp
+            @if ($corrections > 0)<div class="sm-alert"><div>{{ $corrections }} report card {{ $corrections === 1 ? 'correction is' : 'corrections are' }} waiting for your approval. <a href="{{ route('freeze.index') }}">Review</a>.</div></div>@endif
+            @php $wf = \App\Support\Welfare\Welfare::snapshot(auth()->user()); @endphp
+            @if ($wf['untriaged'] > 0 || $wf['overdue'] > 0 || $wf['critical'] > 0)
+                <div class="sm-alert">
+                    <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
+                    <div>Welfare:
+                        @if ($wf['untriaged'] > 0){{ $wf['untriaged'] }} {{ $wf['untriaged'] === 1 ? 'concern needs' : 'concerns need' }} reviewing. @endif
+                        @if ($wf['overdue'] > 0){{ $wf['overdue'] }} case {{ $wf['overdue'] === 1 ? 'review is' : 'reviews are' }} overdue. @endif
+                        @if ($wf['critical'] > 0){{ $wf['critical'] }} high-priority {{ $wf['critical'] === 1 ? 'case is' : 'cases are' }} open. @endif
+                        <a href="{{ route('welfare.index') }}">Open Welfare</a>.</div>
+                </div>
+            @endif
+            @php $fin = \App\Support\Finance::snapshot(); @endphp
+            @if ($fin['pending_count'] > 0 || $fin['requisitions_new'] > 0 || $fin['payroll_submitted'] > 0 || $fin['statements_pending'] > 0)
+                <div class="sm-alert">
+                    <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
+                    <div>
+                        @if ($fin['pending_count'] > 0){{ $fin['pending_count'] }} {{ $fin['pending_count'] === 1 ? 'expense' : 'expenses' }} (KES {{ number_format($fin['pending_amount']) }}) {{ $fin['pending_count'] === 1 ? 'is' : 'are' }} waiting for your approval. <a href="{{ route('expenses.index', ['status' => 'pending']) }}">Review</a>. @endif
+                        @if ($fin['assets']['disposals'] > 0)An asset disposal is waiting for your approval. <a href="{{ route('assets.index', ['status' => 'disposal_requested']) }}">Review</a>. @endif
+                        @if ($fin['sponsor']['proposed'] > 0)A sponsorship is waiting for your approval.|| $fin['assets']['disposals'] > 0 <a href="{{ route('sponsor.index', ['status' => 'proposed']) }}">Review</a>. @endif
+                        @if ($fin['statements_pending'] > 0)A financial statement is waiting for your approval. <a href="{{ route('statements.index') }}">Review</a>. @endif
+                        @if ($fin['payroll_submitted'] > 0)A payroll is waiting for your approval. <a href="{{ route('payroll.index') }}">Review</a>. @endif
+                        @if ($fin['requisitions_new'] > 0){{ $fin['requisitions_new'] }} {{ $fin['requisitions_new'] === 1 ? 'request for materials is' : 'requests for materials are' }} waiting. <a href="{{ route('requisitions.index', ['status' => 'pending']) }}">Review</a>. @endif
+                    </div>
+                </div>
+            @endif
+            @php $awaitingAnnouncements = \App\Support\Notify\AnnouncementReview::pendingCount(); @endphp
+            @if ($awaitingAnnouncements > 0)
+                <div class="sm-alert">
+                    <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
+                    <div>{{ $awaitingAnnouncements }} {{ $awaitingAnnouncements === 1 ? 'announcement is' : 'announcements are' }} waiting for your approval before parents see {{ $awaitingAnnouncements === 1 ? 'it' : 'them' }}.
+                        <a href="{{ route('announce.index', ['status' => 'pending']) }}">Review {{ $awaitingAnnouncements === 1 ? 'it' : 'them' }}</a>.</div>
+                </div>
+            @endif
             @php $awaitingPlans = \App\Models\LessonPlan::where('status', 'submitted')->count(); @endphp
             @if ($awaitingPlans > 0)
                 <div class="sm-alert">
@@ -321,6 +362,31 @@
                                 @endif
                             </div>
                         @endforeach
+                    @endif
+                </div>
+            </div>
+            @php
+                [$rpTerm, $rpYear] = \App\Support\FeeBilling::defaultPeriod();
+                $rp = \App\Support\ReportRelease::overview($rpTerm, $rpYear)->filter(fn ($r) => $r['learners'] > 0);
+                $rpReady = $rp->filter(fn ($r) => ! $r['published'] && in_array($r['state'], ['ready', 'warn'], true))->count();
+            @endphp
+            <div class="sm-panel">
+                <div class="sm-panel-head">
+                    <div class="sm-panel-head-row">
+                        <div>
+                            <h2>Report Cards</h2>
+                            <p>Term {{ $rpTerm }}, {{ $rpYear }} &middot; {{ $rp->where('published', true)->count() }} of {{ $rp->count() }} grades published</p>
+                        </div>
+                        <a href="{{ route('reports.release', ['term' => $rpTerm, 'year' => $rpYear]) }}" class="sm-btn sm-btn-sm sm-btn-light">Publish Report Cards</a>
+                    </div>
+                </div>
+                <div class="sm-panel-body">
+                    @if ($rpReady > 0)
+                        <p class="sm-meta" style="margin: 0;">{{ $rpReady }} {{ $rpReady === 1 ? 'grade has' : 'grades have' }} results and can be published.</p>
+                    @elseif ($rp->isNotEmpty() && $rp->where('published', true)->count() === $rp->count())
+                        <p class="sm-meta" style="margin: 0;">Every grade is published for this term.</p>
+                    @else
+                        <p class="sm-meta" style="margin: 0;">No grade is ready yet. Results are still being recorded.</p>
                     @endif
                 </div>
             </div>

@@ -12,16 +12,20 @@ class Announcement extends Model
         'title', 'body', 'audience_type', 'audience_ids', 'audience_label', 'channels', 'urgent',
         'send_at', 'status', 'published_at', 'created_by', 'sender_label',
         'learner_count', 'sms_count', 'email_count', 'no_contact_count',
+        'submitted_at', 'reviewed_by', 'reviewed_at', 'review_comment', 'reviewer_edited',
     ];
 
     protected function casts(): array
     {
         return [
-            'audience_ids' => 'array',
-            'channels'     => 'array',
-            'urgent'       => 'boolean',
-            'send_at'      => 'datetime',
-            'published_at' => 'datetime',
+            'audience_ids'    => 'array',
+            'channels'        => 'array',
+            'urgent'          => 'boolean',
+            'reviewer_edited' => 'boolean',
+            'send_at'         => 'datetime',
+            'published_at'    => 'datetime',
+            'submitted_at'    => 'datetime',
+            'reviewed_at'     => 'datetime',
         ];
     }
 
@@ -36,17 +40,24 @@ class Announcement extends Model
     public function displayStatus(int $queued = 0): array
     {
         return match (true) {
-            $this->status === 'draft'                  => ['Draft', 'sm-badge-suspended'],
-            $this->status === 'cancelled'              => ['Cancelled', 'sm-badge-suspended'],
+            $this->status === 'draft'                    => ['Draft', 'sm-badge-suspended'],
+            $this->status === 'pending'                  => ['Awaiting approval', 'sm-badge-transferred'],
+            $this->status === 'returned'                 => ['Returned', 'sm-badge-active'],
+            $this->status === 'cancelled'                => ['Cancelled', 'sm-badge-suspended'],
             $this->send_at && $this->send_at->isFuture() => ['Scheduled', 'sm-badge-transferred'],
-            $queued > 0                                => ['Sending', 'sm-badge-transferred'],
-            default                                    => ['Sent', 'sm-badge-graduated'],
+            $queued > 0                                  => ['Sending', 'sm-badge-transferred'],
+            default                                      => ['Sent', 'sm-badge-graduated'],
         };
     }
 
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 
     public function messages(): HasMany

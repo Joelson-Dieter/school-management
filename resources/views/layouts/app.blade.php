@@ -398,6 +398,294 @@
                     <span class="sb-text">Performance</span>
                 </a>
             @endhasanyrole
+            {{-- ===== Finance and expenses ===== --}}
+            @hasanyrole('admin|headteacher|bursar')
+                @php $financeOpen = request()->routeIs('finance.*', 'expenses.*', 'vendors.*', 'budgets.*', 'requisitions.*', 'income.*', 'payers.*', 'capitation.*', 'payroll.*', 'employees.*', 'payslips.show', 'recurring.*', 'statements.*'); @endphp
+
+                <div class="sb-label">Finance</div>
+
+                <div class="sb-group {{ $financeOpen ? 'open' : '' }}">
+                    <button type="button" data-sb-group aria-expanded="{{ $financeOpen ? 'true' : 'false' }}" title="Expenses"
+                            class="sb-link {{ $financeOpen ? 'is-parent' : '' }}">
+                        <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        <span class="sb-text">Expenses</span>
+                        <svg class="sb-chevron" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    </button>
+                    <div class="sb-sub">
+                        <a href="{{ route('finance.overview') }}" class="{{ request()->routeIs('finance.overview') ? 'is-active' : '' }}">Finance Overview</a>
+                        <a href="{{ route('expenses.index') }}" class="{{ request()->routeIs('expenses.index', 'expenses.show', 'expenses.create', 'expenses.edit') ? 'is-active' : '' }}">Expenses</a>
+                        <a href="{{ route('income.index') }}" class="{{ request()->routeIs('income.*', 'capitation.*') ? 'is-active' : '' }}">Other Income</a>
+                        <a href="{{ route('payers.index') }}" class="{{ request()->routeIs('payers.*') ? 'is-active' : '' }}">Donors &amp; Clients</a>
+                        <a href="{{ route('payroll.index') }}" class="{{ request()->routeIs('payroll.*', 'employees.*', 'payslips.show') ? 'is-active' : '' }}">Payroll</a>
+                        @php $recurringDue = \App\Support\Recurring::counts()['due']; @endphp
+                        <a href="{{ route('recurring.index') }}" class="{{ request()->routeIs('recurring.*') ? 'is-active' : '' }}">Recurring @if ($recurringDue > 0)<span style="margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--sm-primary); color: #fff; font-size: 11px; font-weight: 700;">{{ $recurringDue }}</span>@endif</a>
+                        <a href="{{ route('requisitions.index') }}" class="{{ request()->routeIs('requisitions.*') ? 'is-active' : '' }}">Requisitions</a>
+                        <a href="{{ route('vendors.index') }}" class="{{ request()->routeIs('vendors.*') ? 'is-active' : '' }}">Vendors</a>
+                        <a href="{{ route('budgets.index') }}" class="{{ request()->routeIs('budgets.*') ? 'is-active' : '' }}">Budgets</a>
+                        <a href="{{ route('finance.cashbook') }}" class="{{ request()->routeIs('finance.cashbook') ? 'is-active' : '' }}">Cash Book</a>
+                        <a href="{{ route('statements.index') }}" class="{{ request()->routeIs('statements.*') ? 'is-active' : '' }}">Financial Statements</a>
+                        <a href="{{ route('expenses.categories') }}" class="{{ request()->routeIs('expenses.categories*') ? 'is-active' : '' }}">Categories</a>
+                    </div>
+                </div>
+            @endhasanyrole
+
+            @role('teacher')
+                <a href="{{ route('requisitions.index') }}" title="Requests for materials"
+                   class="sb-link {{ request()->routeIs('requisitions.*') ? 'is-active' : '' }}">
+                    <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
+                    <span class="sb-text">Request Materials</span>
+                </a>
+            @endrole
+            {{-- ===== My payslips (staff linked to an employee record) ===== --}}
+            @hasanyrole('admin|headteacher|bursar|teacher')
+                @if (\App\Models\Employee::where('user_id', auth()->id())->exists())
+                    <a href="{{ route('payslips.mine') }}" title="My Payslips"
+                       class="sb-link {{ request()->routeIs('payslips.mine*') ? 'is-active' : '' }}">
+                        <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" /></svg>
+                        <span class="sb-text">My Payslips</span>
+                    </a>
+                @endif
+            @endhasanyrole
+            {{-- ===== Assets and maintenance ===== --}}
+            @hasanyrole('admin|headteacher|bursar|storekeeper|maintenance')
+                @php
+                    $assetOpen = request()->routeIs('assets.*', 'maintenance.*');
+                    $assetSnap = \App\Support\Assets\Assets::snapshot();
+                    $assetBadge = $assetSnap['jobs_new'] + $assetSnap['disposals'];
+                @endphp
+
+                <div class="sb-label">Assets</div>
+
+                <div class="sb-group {{ $assetOpen ? 'open' : '' }}">
+                    <button type="button" data-sb-group aria-expanded="{{ $assetOpen ? 'true' : 'false' }}" title="Assets and maintenance" class="sb-link {{ $assetOpen ? 'is-parent' : '' }}">
+                        <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                        <span class="sb-text">Assets &amp; Maintenance</span>
+                        @if ($assetBadge > 0)<span class="sb-text" style="margin-left: auto; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--sm-primary); color: #fff; font-size: 11px; font-weight: 700; text-align: center;">{{ $assetBadge }}</span>@endif
+                        <svg class="sb-chevron" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    </button>
+                    <div class="sb-sub">
+                        <a href="{{ route('assets.index') }}" class="{{ request()->routeIs('assets.index', 'assets.show', 'assets.create', 'assets.edit') ? 'is-active' : '' }}">Asset Register</a>
+                        <a href="{{ route('maintenance.index') }}" class="{{ request()->routeIs('maintenance.index', 'maintenance.show') ? 'is-active' : '' }}">Maintenance</a>
+                        <a href="{{ route('maintenance.create') }}" class="{{ request()->routeIs('maintenance.create') ? 'is-active' : '' }}">Report a Problem</a>
+                        @hasanyrole('admin|bursar|storekeeper')<a href="{{ route('maintenance.plans') }}" class="{{ request()->routeIs('maintenance.plans') ? 'is-active' : '' }}">Service Plans</a>@endhasanyrole
+                        <a href="{{ route('assets.verify') }}" class="{{ request()->routeIs('assets.verify*') ? 'is-active' : '' }}">Verification</a>
+                        <a href="{{ route('assets.report') }}" class="{{ request()->routeIs('assets.report') ? 'is-active' : '' }}">Asset Report</a>
+                        @hasanyrole('admin|bursar|storekeeper')<a href="{{ route('assets.setup') }}" class="{{ request()->routeIs('assets.setup') ? 'is-active' : '' }}">Setup</a>@endhasanyrole
+                    </div>
+                </div>
+            @endhasanyrole
+
+            @hasanyrole('teacher|counsellor|fundraiser')
+                <a href="{{ route('maintenance.create') }}" title="Report a Problem" class="sb-link {{ request()->routeIs('maintenance.*') ? 'is-active' : '' }}">
+                    <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                    <span class="sb-text">Report a Problem</span>
+                </a>
+            @endhasanyrole
+            {{-- ===== Transport ===== --}}
+            {{-- ===== School calendar ===== --}}
+            <a href="{{ route('calendar.index') }}" title="School Calendar" class="sb-link {{ request()->routeIs('calendar.*') ? 'is-active' : '' }}">
+                <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                <span class="sb-text">School Calendar</span>
+            </a>
+            @role('driver')
+                <a href="{{ route('transport.driver') }}" title="My Trips" class="sb-link {{ request()->routeIs('transport.driver', 'transport.trips.show', 'transport.incidents.create') ? 'is-active' : '' }}">
+                    <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h8m-8 4h8m-6 8h4M5 3h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zm2 14v2m10-2v2" /></svg>
+                    <span class="sb-text">My Trips</span>
+                </a>
+            @endrole
+
+            @hasanyrole('admin|headteacher|bursar|transport')
+                @php $tSnap = \App\Support\Transport\Transport::snapshot(); $tBadge = $tSnap['pending'] + $tSnap['incidents'] + $tSnap['blocked'] + $tSnap['expired']; @endphp
+                <a href="{{ route('transport.index') }}" title="Transport" class="sb-link {{ request()->routeIs('transport.*') ? 'is-active' : '' }}">
+                    <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h8m-8 4h8m-6 8h4M5 3h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zm2 14v2m10-2v2" /></svg>
+                    <span class="sb-text">Transport</span>
+                    @if ($tBadge > 0)<span class="sb-text" style="margin-left: auto; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--sm-primary); color: #fff; font-size: 11px; font-weight: 700; text-align: center;">{{ $tBadge }}</span>@endif
+                </a>
+            @endhasanyrole
+            {{-- ===== Board ===== --}}
+            @role('board')
+                <a href="{{ route('board.index') }}" title="Board Portal" class="sb-link {{ request()->routeIs('board.index') ? 'is-active' : '' }}">
+                    <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                    <span class="sb-text">Board Portal</span>
+                </a>
+                <a href="{{ route('board.documents') }}" title="Documents" class="sb-link {{ request()->routeIs('board.documents') ? 'is-active' : '' }}">
+                    <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                    <span class="sb-text">Board Documents</span>
+                </a>
+            @endrole
+
+            @hasanyrole('admin|headteacher')
+                <div class="sb-label">Board</div>
+                <a href="{{ route('board.admin') }}" title="Board Documents" class="sb-link {{ request()->routeIs('board.admin*') ? 'is-active' : '' }}">
+                    <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                    <span class="sb-text">Board Documents</span>
+                </a>
+                <a href="{{ route('board.members') }}" title="Board Members" class="sb-link {{ request()->routeIs('board.members*') ? 'is-active' : '' }}">
+                    <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    <span class="sb-text">Board Members</span>
+                </a>
+            @endhasanyrole
+            {{-- ===== Donors and sponsorship ===== --}}
+            @hasanyrole('admin|headteacher|bursar|fundraiser')
+                @php
+                    $donorOpen = request()->routeIs('donors.*', 'pledges.*', 'campaigns.*', 'sponsor.*');
+                    $sponsorSnap = \App\Support\Donors\Sponsors::snapshot();
+                    $donorBadge = $sponsorSnap['proposed'] + \App\Models\Income::whereNotNull('pledge_id')->whereIn('status', ['expected', 'partial'])->whereDate('due_date', '<', today())->count();
+                @endphp
+
+                <div class="sb-label">Donors</div>
+
+                <div class="sb-group {{ $donorOpen ? 'open' : '' }}">
+                    <button type="button" data-sb-group aria-expanded="{{ $donorOpen ? 'true' : 'false' }}" title="Donors and sponsors" class="sb-link {{ $donorOpen ? 'is-parent' : '' }}">
+                        <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <span class="sb-text">Donors &amp; Sponsors</span>
+                        @if ($donorBadge > 0)<span class="sb-text" style="margin-left: auto; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--sm-primary); color: #fff; font-size: 11px; font-weight: 700; text-align: center;">{{ $donorBadge }}</span>@endif
+                        <svg class="sb-chevron" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    </button>
+                    <div class="sb-sub">
+                        <a href="{{ route('donors.index') }}" class="{{ request()->routeIs('donors.index', 'donors.show', 'donors.create', 'donors.edit') ? 'is-active' : '' }}">Donors</a>
+                        <a href="{{ route('pledges.index') }}" class="{{ request()->routeIs('pledges.*') ? 'is-active' : '' }}">Pledges</a>
+                        <a href="{{ route('campaigns.index') }}" class="{{ request()->routeIs('campaigns.*') ? 'is-active' : '' }}">Campaigns</a>
+                        <a href="{{ route('sponsor.index') }}" class="{{ request()->routeIs('sponsor.index', 'sponsor.show', 'sponsor.create', 'sponsor.programmes.*') ? 'is-active' : '' }}">Sponsorship</a>
+                        <a href="{{ route('sponsor.dues') }}" class="{{ request()->routeIs('sponsor.dues', 'sponsor.payment') ? 'is-active' : '' }}">Sponsor Dues</a>
+                        <a href="{{ route('donors.report') }}" class="{{ request()->routeIs('donors.report') ? 'is-active' : '' }}">Fundraising Report</a>
+                    </div>
+                </div>
+            @endhasanyrole
+            {{-- ===== Stores and feeding ===== --}}
+            @hasanyrole('admin|headteacher|bursar|storekeeper')
+                @php
+                    $storesOpen = request()->routeIs('stores.*', 'feeding.*');
+                    $storeAlerts = \App\Support\Stores\Stock::snapshot();
+                    $storeBadge = $storeAlerts['low'] + $storeAlerts['expiring'];
+                @endphp
+
+                <div class="sb-label">Stores</div>
+
+                <div class="sb-group {{ $storesOpen ? 'open' : '' }}">
+                    <button type="button" data-sb-group aria-expanded="{{ $storesOpen ? 'true' : 'false' }}" title="Stores and feeding" class="sb-link {{ $storesOpen ? 'is-parent' : '' }}">
+                        <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                        <span class="sb-text">Stores &amp; Feeding</span>
+                        @if ($storeBadge > 0)<span class="sb-text" style="margin-left: auto; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--sm-primary); color: #fff; font-size: 11px; font-weight: 700; text-align: center;">{{ $storeBadge }}</span>@endif
+                        <svg class="sb-chevron" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    </button>
+                    <div class="sb-sub">
+                        <a href="{{ route('stores.index') }}" class="{{ request()->routeIs('stores.index') ? 'is-active' : '' }}">Stores Overview</a>
+                        <a href="{{ route('stores.items') }}" class="{{ request()->routeIs('stores.item*', 'stores.categories*') ? 'is-active' : '' }}">Stock Items</a>
+                        <a href="{{ route('stores.receipts') }}" class="{{ request()->routeIs('stores.receipt*', 'stores.receive*') ? 'is-active' : '' }}">Deliveries</a>
+                        <a href="{{ route('stores.issue') }}" class="{{ request()->routeIs('stores.issue*') ? 'is-active' : '' }}">Issue / Wastage</a>
+                        <a href="{{ route('stores.takes') }}" class="{{ request()->routeIs('stores.take*') ? 'is-active' : '' }}">Stock Take</a>
+                        <a href="{{ route('feeding.index') }}" class="{{ request()->routeIs('feeding.index') ? 'is-active' : '' }}">Feeding Overview</a>
+                        <a href="{{ route('feeding.service') }}" class="{{ request()->routeIs('feeding.service*') ? 'is-active' : '' }}">Meals Served</a>
+                        <a href="{{ route('feeding.menu') }}" class="{{ request()->routeIs('feeding.menu', 'feeding.recipe*') ? 'is-active' : '' }}">Menu &amp; Recipes</a>
+                        <a href="{{ route('feeding.enrolment') }}" class="{{ request()->routeIs('feeding.enrolment*') ? 'is-active' : '' }}">Who Eats</a>
+                        <a href="{{ route('feeding.forecast') }}" class="{{ request()->routeIs('feeding.forecast') ? 'is-active' : '' }}">Forecast</a>
+                        <a href="{{ route('feeding.report') }}" class="{{ request()->routeIs('feeding.report') ? 'is-active' : '' }}">Feeding Report</a>
+                    </div>
+                </div>
+            @endhasanyrole
+            @role('teacher')
+                <a href="{{ route('freeze.index') }}" title="Report Corrections" class="sb-link {{ request()->routeIs('freeze.*') ? 'is-active' : '' }}">
+                    <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                    <span class="sb-text">Report Corrections</span>
+                </a>
+            @endrole
+            {{-- ===== Learner welfare ===== --}}
+            @hasanyrole('admin|headteacher|bursar|teacher|counsellor')
+                @php
+                    $welfareOpen = request()->routeIs('welfare.*', 'concerns.*', 'cases.*');
+                    $welfareTeam = \App\Support\Welfare\Access::team(auth()->user());
+                    $welfareBadge = $welfareTeam ? \App\Support\Welfare\Welfare::snapshot(auth()->user())['untriaged'] : 0;
+                @endphp
+
+                <div class="sb-label">Welfare</div>
+
+                <div class="sb-group {{ $welfareOpen ? 'open' : '' }}">
+                    <button type="button" data-sb-group aria-expanded="{{ $welfareOpen ? 'true' : 'false' }}" title="Learner welfare" class="sb-link {{ $welfareOpen ? 'is-parent' : '' }}">
+                        <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+                        <span class="sb-text">Learner Welfare</span>
+                        @if ($welfareBadge > 0)<span class="sb-text" style="margin-left: auto; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--sm-primary); color: #fff; font-size: 11px; font-weight: 700; text-align: center;">{{ $welfareBadge }}</span>@endif
+                        <svg class="sb-chevron" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    </button>
+                    <div class="sb-sub">
+                        @if ($welfareTeam)
+                            <a href="{{ route('welfare.index') }}" class="{{ request()->routeIs('welfare.index') ? 'is-active' : '' }}">Overview</a>
+                            <a href="{{ route('concerns.index') }}" class="{{ request()->routeIs('concerns.index') ? 'is-active' : '' }}">Concerns</a>
+                            <a href="{{ route('cases.index') }}" class="{{ request()->routeIs('cases.*') ? 'is-active' : '' }}">Cases</a>
+                        @endif
+                        <a href="{{ route('concerns.create') }}" class="{{ request()->routeIs('concerns.create') ? 'is-active' : '' }}">Raise a Concern</a>
+                        <a href="{{ route('concerns.mine') }}" class="{{ request()->routeIs('concerns.mine') ? 'is-active' : '' }}">My Concerns</a>
+                        <a href="{{ route('welfare.guidance') }}" class="{{ request()->routeIs('welfare.guidance') ? 'is-active' : '' }}">Learner Support Notes</a>
+                        @if ($welfareTeam)
+                            <a href="{{ route('welfare.watchlist') }}" class="{{ request()->routeIs('welfare.watchlist') ? 'is-active' : '' }}">Attendance Watchlist</a>
+                            <a href="{{ route('welfare.reports') }}" class="{{ request()->routeIs('welfare.reports') ? 'is-active' : '' }}">Reports</a>
+                        @endif
+                    </div>
+                </div>
+            @endhasanyrole
+
+            @role('student')
+                <a href="{{ route('portal.talk') }}" title="Talk to Someone" class="sb-link {{ request()->routeIs('portal.talk*') ? 'is-active' : '' }}">
+                    <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+                    <span class="sb-text">Talk to Someone</span>
+                </a>
+            @endrole
+            {{-- ===== System and security ===== --}}
+            @role('admin')
+                <div class="sb-label">System</div>
+
+                <a href="{{ route('audit.index') }}" title="System &amp; Security"
+                   class="sb-link {{ request()->routeIs('audit.*', 'backups.*', 'access.*', 'readiness.*') ? 'is-active' : '' }}">
+                    <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    <span class="sb-text">System &amp; Security</span>
+                </a>
+            @endrole
+            {{-- ===== Alumni and records ===== --}}
+            @hasanyrole('admin|headteacher|bursar')
+                <div class="sb-label">Records</div>
+
+                <a href="{{ route('alumni.index') }}" title="Alumni &amp; Records"
+                   class="sb-link {{ request()->routeIs('alumni.*') ? 'is-active' : '' }}">
+                    <svg class="sb-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422A12.083 12.083 0 0121 17.5M12 14L5.84 10.578A12.083 12.083 0 003 17.5M12 14v7" />
+                    </svg>
+                    <span class="sb-text">Alumni &amp; Records</span>
+                </a>
+            @endhasanyrole
+                        {{-- ===== Publish report cards ===== --}}
+            @hasanyrole('admin|headteacher')
+                <div class="sb-label">Reports</div>
+
+                @hasanyrole('admin|headteacher')
+    <a href="{{ route('freeze.index') }}"
+       class="sb-link {{ request()->routeIs('freeze.*') ? 'is-active' : '' }}"
+       title="Report Freeze">
+        <svg class="sb-ico" fill="none" stroke="currentColor"
+             stroke-width="2" viewBox="0 0 24 24"
+             width="18" height="18">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M12 3v18m9-9H3" />
+        </svg>
+        <span class="sb-text">Report Freeze</span>
+    </a>
+@endhasanyrole
+
+<a href="{{ route('reports.release') }}"
+   title="Publish Report Cards"
+   class="sb-link {{ request()->routeIs('reports.release*') ? 'is-active' : '' }}">
+    <svg class="sb-ico" fill="none" stroke="currentColor"
+         stroke-width="2" viewBox="0 0 24 24"
+         width="18" height="18">
+        <path stroke-linecap="round" stroke-linejoin="round"
+              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <span class="sb-text">Publish Report Cards</span>
+</a>
+            @endhasanyrole
             {{-- ===== Lessons and learner evidence ===== --}}
             @hasanyrole('admin|headteacher|teacher')
                 @php $lessonsOpen = request()->routeIs('lessons.*', 'evidence.*', 'remedial.*'); @endphp
@@ -472,6 +760,14 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
                         </svg>
                         <span class="sb-text">Announcements</span>
+                        @php
+                            $annBadge = $isLeader
+                                ? \App\Support\Notify\AnnouncementReview::pendingCount()
+                                : \App\Support\Notify\AnnouncementReview::returnedCount(auth()->id());
+                        @endphp
+                        @if ($annBadge > 0)
+                            <span class="sb-text" style="margin-left: auto; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--sm-primary); color: #fff; font-size: 11px; font-weight: 700; text-align: center;">{{ $annBadge }}</span>
+                        @endif
                     </a>
                 @endif
 
@@ -611,6 +907,7 @@
         @endisset
 
         <main>
+                @include('calendar._banner')
             {{ $slot }}
         </main>
     </div>

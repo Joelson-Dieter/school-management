@@ -1,0 +1,9 @@
+<div class="sm-grid-2">
+    <div class="sm-field"><label class="sm-label">Name <span>*</span></label><input type="text" name="name" required maxlength="150" value="{{ old('name', $campaign?->name) }}" class="sm-input @error('name') sm-input-error @enderror">@error('name') <p class="sm-error">{{ $message }}</p> @enderror</div>
+    <div class="sm-field"><label class="sm-label">Goal (KES)</label><input type="number" name="goal" min="0" step="1" required value="{{ old('goal', $campaign?->goal ?? 0) }}" class="sm-input"></div>
+    <div class="sm-field"><label class="sm-label">Starts</label><input type="date" name="starts_on" value="{{ old('starts_on', $campaign?->starts_on?->format('Y-m-d')) }}" class="sm-input"></div>
+    <div class="sm-field"><label class="sm-label">Ends</label><input type="date" name="ends_on" value="{{ old('ends_on', $campaign?->ends_on?->format('Y-m-d')) }}" class="sm-input @error('ends_on') sm-input-error @enderror">@error('ends_on') <p class="sm-error">{{ $message }}</p> @enderror</div>
+    <div class="sm-field"><label class="sm-label">Status</label><select name="status" class="sm-input">@foreach (['planned' => 'Planned', 'active' => 'Active', 'closed' => 'Closed'] as $k => $l)<option value="{{ $k }}" @selected(old('status', $campaign?->status ?? 'active') === $k)>{{ $l }}</option>@endforeach</select></div>
+    <div class="sm-field sm-field-full"><label class="sm-label">What it is for</label><textarea name="purpose" rows="2" maxlength="3000" class="sm-input">{{ old('purpose', $campaign?->purpose) }}</textarea></div>
+    <div class="sm-field sm-field-full"><label class="sm-label">Notes</label><textarea name="notes" rows="2" maxlength="2000" class="sm-input">{{ old('notes', $campaign?->notes) }}</textarea></div>
+</div>

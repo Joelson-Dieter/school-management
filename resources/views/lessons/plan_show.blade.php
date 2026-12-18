@@ -26,6 +26,7 @@
                             </form>
                         @endif
                         <a href="{{ route('lessons.records.create', ['plan' => $plan->id]) }}" class="sm-btn">Record Delivery</a>
+                        <a href="{{ route('requisitions.create', ['lesson_plan' => $plan->id]) }}" class="sm-btn sm-btn-outline">Request Resources</a>
                     @endif
                     <button type="button" class="sm-btn sm-btn-outline" onclick="window.print()">Print</button>
                 </div>

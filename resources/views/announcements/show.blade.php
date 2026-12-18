@@ -27,14 +27,100 @@
                         </svg>
                         All Announcements
                     </a>
-                    <a href="{{ route('announce.create', ['from' => $a->id]) }}" class="sm-btn sm-btn-outline">Use as Template</a>
-                    @if ($draft)
+                    @if ($owner || ($ctx['full'] && $a->status !== 'draft'))
+                        <a href="{{ route('announce.create', ['from' => $a->id]) }}" class="sm-btn sm-btn-outline">Use as Template</a>
+                    @endif
+                    @if ($canEdit)
                         <a href="{{ route('announce.edit', $a) }}" class="sm-btn sm-btn-outline">Edit</a>
                     @endif
                 </div>
             </div>
 
             @include('fees._alerts')
+
+            {{-- ===== Approval state ===== --}}
+            @if ($a->status === 'returned' && $a->review_comment)
+                <div class="sm-alert">
+                    <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
+                    <div>
+                        <strong>Returned by {{ $a->reviewer?->name ?? 'the reviewer' }}{{ $a->reviewed_at ? ' on ' . $a->reviewed_at->format('d M, H:i') : '' }}:</strong>
+                        {{ $a->review_comment }}
+                        @if ($canEdit) Edit it, then submit it again. Nothing was sent to parents. @endif
+                    </div>
+                </div>
+            @endif
+
+            @if ($a->status === 'pending' && $canWithdraw)
+                <div class="sm-note" style="margin: 0 0 24px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;">
+                        <div>
+                            <strong>Waiting for the headteacher's approval.</strong>
+                            Submitted {{ $a->submitted_at?->diffForHumans() }}. Parents see nothing until it is approved, and you will be told when it is decided.
+                        </div>
+                        <form method="POST" action="{{ route('announce.withdraw', $a) }}" onsubmit="return confirm('Withdraw this announcement? It goes back to a draft.')">
+                            @csrf
+                            <button type="submit" class="sm-btn sm-btn-sm sm-btn-outline">Withdraw</button>
+                        </form>
+                    </div>
+                </div>
+            @endif
+
+            @if (! $draft && $a->reviewed_by)
+                <div class="sm-note" style="margin: 0 0 24px;">
+                    Approved by <strong>{{ $a->reviewer?->name }}</strong>{{ $a->reviewed_at ? ' on ' . $a->reviewed_at->format('d M Y, H:i') : '' }}.
+                    @if ($a->reviewer_edited) The wording was edited before it was sent. @endif
+                    @if ($a->review_comment) Comment: {{ $a->review_comment }} @endif
+                </div>
+            @endif
+
+            {{-- ===== Review panel for the headteacher ===== --}}
+            @if ($canReview)
+                <form method="POST" action="{{ route('announce.approve', $a) }}" class="sm-panel">
+                    @csrf
+
+                    <div class="sm-panel-head">
+                        <div>
+                            <h2>Review This Announcement</h2>
+                            <p>From {{ $a->sender_label }}, submitted {{ $a->submitted_at?->diffForHumans() }}. Check the preview below, then approve it or send it back.</p>
+                        </div>
+                    </div>
+
+                    <div class="sm-panel-body">
+                        <details style="margin-bottom: 16px;">
+                            <summary class="sm-panel-summary" style="padding: 0; background: none; color: var(--sm-primary);">Fix the wording before approving (optional)</summary>
+                            <div style="margin-top: 14px;">
+                                <div class="sm-field" style="margin-bottom: 12px;">
+                                    <label for="title" class="sm-label">Title</label>
+                                    <input type="text" id="title" name="title" maxlength="150" value="{{ old('title', $a->title) }}" class="sm-input @error('title') sm-input-error @enderror">
+                                    @error('title') <p class="sm-error">{{ $message }}</p> @enderror
+                                </div>
+                                <div class="sm-field">
+                                    <label for="body" class="sm-label">Message</label>
+                                    <textarea id="body" name="body" rows="5" maxlength="1000" class="sm-input @error('body') sm-input-error @enderror">{{ old('body', $a->body) }}</textarea>
+                                    @error('body') <p class="sm-error">{{ $message }}</p> @enderror
+                                    <p class="sm-hint">If you change anything, the announcement records that it was edited before approval. The preview below shows the teacher's original wording.</p>
+                                </div>
+                            </div>
+                        </details>
+
+                        <div class="sm-field">
+                            <label for="comment" class="sm-label">Comment to the teacher (required if you return it)</label>
+                            <textarea id="comment" name="comment" rows="2" maxlength="500" class="sm-input @error('comment') sm-input-error @enderror"
+                                      placeholder="e.g. Please give the exact time, and say where learners will be collected from.">{{ old('comment') }}</textarea>
+                            @error('comment') <p class="sm-error">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
+                    <div class="sm-form-footer">
+                        <button type="submit" formaction="{{ route('announce.return', $a) }}" class="sm-btn sm-btn-outline">Return to Teacher</button>
+                        <button type="submit" class="sm-btn"
+                                onclick="return confirm('Approve and send this announcement now? It cannot be recalled once messages go out.')">
+                            <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            Approve and Send
+                        </button>
+                    </div>
+                </form>
+            @endif
 
             @if ($draft)
 
@@ -44,6 +130,7 @@
                     $hasEmail = $a->usesChannel('email');
                     $needsContact = $hasSms || $hasEmail;
                     $nobody   = $needsContact && $plan['sms']->isEmpty() && $plan['email']->isEmpty() && ! $a->usesChannel('portal');
+                    $submitting = $canEdit && $needsApproval;
                 @endphp
 
                 <div class="sm-stats">
@@ -67,29 +154,23 @@
 
                 @if ($driver === 'log' && $hasSms)
                     <div class="sm-alert">
-                        <svg fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
-                        </svg>
+                        <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
                         <div>SMS is in test mode, so no real text messages will be sent. The messages are recorded in the Notifications log.</div>
                     </div>
                 @endif
 
                 @if ($held)
                     <div class="sm-alert">
-                        <svg fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
-                        </svg>
+                        <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
                         <div>It is currently quiet hours, so SMS will be held until the morning ({{ \App\Support\Notify\Notifier::quietEnd($a->send_at ?? now())->format('H:i') }}).
-                            @if ($ctx['full']) Edit the draft and tick <strong>Urgent</strong> to send at once. @endif</div>
+                            @if ($ctx['full'] && $owner) Edit the draft and tick <strong>Urgent</strong> to send at once. @endif</div>
                     </div>
                 @endif
 
-                @if ($limit !== null && $limit >= Announcer::TEACHER_DAILY_LIMIT)
+                @if ($limitReached)
                     <div class="sm-alert">
-                        <svg fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
-                        </svg>
-                        <div>You have used all {{ Announcer::TEACHER_DAILY_LIMIT }} of today's announcements. You can send this one tomorrow.</div>
+                        <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
+                        <div>You have used all {{ Announcer::TEACHER_DAILY_LIMIT }} of today's announcements. You can {{ $submitting ? 'submit' : 'send' }} this one tomorrow.</div>
                     </div>
                 @endif
 
@@ -125,8 +206,8 @@
                         <div class="sm-panel">
                             <div class="sm-panel-head">
                                 <div>
-                                    <h2>Ready to Send?</h2>
-                                    <p>Nothing has been sent yet</p>
+                                    <h2>{{ $canReview ? 'If You Approve' : ($submitting ? 'Ready to Submit?' : ($canEdit ? 'Ready to Send?' : 'Summary')) }}</h2>
+                                    <p>Nothing has been sent to parents yet</p>
                                 </div>
                             </div>
                             <div class="sm-panel-body">
@@ -136,30 +217,60 @@
                                         <div class="sm-kv"><span>Estimated SMS cost</span><span>{{ Money::format($cost) }}</span></div>
                                     @endif
                                 @endif
-                                <div class="sm-kv"><span>Timing</span><span>{{ $a->send_at && $a->send_at->isFuture() ? $a->send_at->format('d M Y, H:i') : 'As soon as you confirm' }}</span></div>
+                                <div class="sm-kv">
+                                    <span>Timing</span>
+                                    <span>
+                                        @if ($a->send_at && $a->send_at->isFuture())
+                                            {{ $a->send_at->format('d M Y, H:i') }}
+                                        @elseif ($canReview || $submitting)
+                                            As soon as it is approved
+                                        @else
+                                            As soon as you confirm
+                                        @endif
+                                    </span>
+                                </div>
                                 <div class="sm-kv"><span>Urgent</span><span>{{ $a->urgent ? 'Yes, ignores quiet hours' : 'No' }}</span></div>
 
                                 @if ($nobody)
                                     <div class="sm-note">Nobody can be reached with these settings. Add the notice board, or add phone numbers and emails for the parents.</div>
                                 @endif
 
-                                <form method="POST" action="{{ route('announce.send', $a) }}" style="margin-top: 18px;"
-                                      onsubmit="return confirm('Send this announcement now? It cannot be recalled once messages go out.')">
-                                    @csrf
-                                    <button type="submit" class="sm-btn" style="width: 100%;" @disabled($nobody || ($limit !== null && $limit >= Announcer::TEACHER_DAILY_LIMIT))>
-                                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                                        </svg>
-                                        {{ $a->send_at && $a->send_at->isFuture() ? 'Schedule Announcement' : 'Send Announcement' }}
-                                    </button>
-                                </form>
+                                @if ($canReview && $a->send_at && $a->send_at->isPast())
+                                    <div class="sm-note">The time the teacher chose has already passed, so it is sent as soon as you approve it.</div>
+                                @endif
 
-                                <form method="POST" action="{{ route('announce.destroy', $a) }}" style="margin-top: 10px;"
-                                      onsubmit="return confirm('Delete this draft?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="sm-btn sm-btn-outline" style="width: 100%;">Discard Draft</button>
-                                </form>
+                                @if ($canEdit)
+                                    @if ($submitting)
+                                        <div class="sm-note" style="margin-top: 14px;">The headteacher checks every announcement from a class teacher before parents see it. You will be told whether it is approved or returned.</div>
+
+                                        <form method="POST" action="{{ route('announce.submit', $a) }}" style="margin-top: 14px;"
+                                              onsubmit="return confirm('Submit this announcement to the headteacher for approval?')">
+                                            @csrf
+                                            <button type="submit" class="sm-btn" style="width: 100%;" @disabled($nobody || $limitReached)>
+                                                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+                                                Submit for Approval
+                                            </button>
+                                        </form>
+                                    @else
+                                        <form method="POST" action="{{ route('announce.send', $a) }}" style="margin-top: 18px;"
+                                              onsubmit="return confirm('Send this announcement now? It cannot be recalled once messages go out.')">
+                                            @csrf
+                                            <button type="submit" class="sm-btn" style="width: 100%;" @disabled($nobody || $limitReached)>
+                                                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+                                                {{ $a->send_at && $a->send_at->isFuture() ? 'Schedule Announcement' : 'Send Announcement' }}
+                                            </button>
+                                        </form>
+                                    @endif
+
+                                    <form method="POST" action="{{ route('announce.destroy', $a) }}" style="margin-top: 10px;"
+                                          onsubmit="return confirm('Delete this draft?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="sm-btn sm-btn-outline" style="width: 100%;">Discard Draft</button>
+                                    </form>
+                                @elseif ($canReview)
+                                    <p class="sm-hint" style="margin-top: 14px;">Use the review panel at the top of the page to approve it or send it back.</p>
+                                @endif
                             </div>
                         </div>
 
@@ -213,9 +324,7 @@
 
                 @if ($progress['queued'] > 0 && ! $alive)
                     <div class="sm-alert">
-                        <svg fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
-                        </svg>
+                        <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
                         <div>The scheduler is not running, so waiting messages will not go out by themselves. Use <strong>Send Remaining Now</strong>.</div>
                     </div>
                 @endif
@@ -247,7 +356,10 @@
                             <span><i class="b-ae"></i>Waiting ({{ $progress['queued'] }})</span>
                             <span><i class="b-be"></i>Failed ({{ $progress['failed'] }})</span>
                         </div>
-
+                        @if (auth()->user()->hasAnyRole(['admin', 'headteacher', 'bursar']))
+                            @php $smsCost = \App\Support\Finance::smsCostFor($a->id); @endphp
+                            @if ($smsCost > 0)<p class="sm-hint" style="margin-top: 12px;">SMS cost so far (reported by the gateway): <strong>KES {{ number_format($smsCost, 2) }}</strong></p>@endif
+                        @endif
                         <div class="sm-actions" style="justify-content: flex-start; margin-top: 18px; flex-wrap: wrap;">
                             @if ($progress['queued'] > 0)
                                 <form method="POST" action="{{ route('announce.deliver', $a) }}">

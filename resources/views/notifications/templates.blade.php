@@ -45,6 +45,7 @@
                                         @case('absence_alert') Sent when a learner is marked absent today. @break
                                         @case('support_joined') Sent when a learner's support group starts, or when they are added to one that is running. @break
                                         @case('support_progress') Sent when a support group is completed, if the teacher chooses to. @break
+                                        @case('report_ready') Sent when report cards are published, one message per parent, with a link to the portal. @break
                                     @endswitch
                                 </p>
                             </div>

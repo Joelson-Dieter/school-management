@@ -1,0 +1,23 @@
+<x-app-layout>
+    <div class="sm-page"><div class="sm-wrap sm-narrow">
+        <div class="sm-header"><div><h1 class="sm-title">Record a Pledge</h1><p class="sm-subtitle">A promised gift. An expected payment is created for each instalment.</p></div><a href="{{ route('pledges.index') }}" class="sm-btn sm-btn-outline">Back</a></div>
+        @include('fees._alerts')
+        <form method="POST" action="{{ route('pledges.store') }}" class="sm-panel">@csrf
+            <div class="sm-panel-body"><div class="sm-form-grid">
+                <div class="sm-field sm-field-half"><label class="sm-label">Donor <span>*</span></label><select name="income_payer_id" required class="sm-input @error('income_payer_id') sm-input-error @enderror"><option value="">Choose a donor</option>@foreach ($donors as $d)<option value="{{ $d->id }}" @selected((int) old('income_payer_id', $donorId) === $d->id)>{{ $d->name }}</option>@endforeach</select>@error('income_payer_id') <p class="sm-error">{{ $message }}</p> @enderror</div>
+                <div class="sm-field"><label class="sm-label">Campaign</label><select name="campaign_id" class="sm-input"><option value="">None</option>@foreach ($campaigns as $c)<option value="{{ $c->id }}" @selected((int) old('campaign_id', $campaignId) === $c->id)>{{ $c->name }}</option>@endforeach</select></div>
+                <div class="sm-field sm-field-wide"><label class="sm-label">What was pledged <span>*</span></label><input type="text" name="title" required maxlength="200" value="{{ old('title') }}" placeholder="e.g. Library fund 2027" class="sm-input @error('title') sm-input-error @enderror">@error('title') <p class="sm-error">{{ $message }}</p> @enderror</div>
+                <div class="sm-field"><label class="sm-label">Source <span>*</span></label><select name="income_source_id" required class="sm-input">@foreach ($sources as $s)<option value="{{ $s->id }}" @selected((int) old('income_source_id') === $s->id)>{{ $s->name }}</option>@endforeach</select></div>
+                <div class="sm-field"><label class="sm-label">Total promised (KES) <span>*</span></label><input type="number" name="total" required min="1" step="0.01" value="{{ old('total') }}" class="sm-input sm-amount-big @error('total') sm-input-error @enderror">@error('total') <p class="sm-error">{{ $message }}</p> @enderror</div>
+                <div class="sm-field"><label class="sm-label">Paid in</label><input type="number" name="instalments" min="1" max="60" required value="{{ old('instalments', 1) }}" class="sm-input"><p class="sm-hint">The number of payments. 1 means one payment.</p></div>
+                <div class="sm-field"><label class="sm-label">How often</label><select name="frequency" class="sm-input">@foreach (\App\Models\Pledge::FREQUENCIES as $k => $l)<option value="{{ $k }}" @selected(old('frequency', 'monthly') === $k)>{{ $l }}</option>@endforeach</select></div>
+                <div class="sm-field"><label class="sm-label">First payment due <span>*</span></label><input type="date" name="first_due" required min="{{ today()->format('Y-m-d') }}" value="{{ old('first_due', today()->addMonth()->format('Y-m-d')) }}" class="sm-input @error('first_due') sm-input-error @enderror">@error('first_due') <p class="sm-error">{{ $message }}</p> @enderror</div>
+                <div class="sm-field sm-field-wide"><label class="sm-check"><input type="checkbox" name="restricted" value="1" id="restricted" @checked(old('restricted'))> Restricted: it can only be spent on a stated purpose</label></div>
+                <div class="sm-field sm-field-wide" id="purposeBox" style="display: none;"><label class="sm-label">Restricted for</label><input type="text" name="purpose" maxlength="255" value="{{ old('purpose') }}" class="sm-input @error('purpose') sm-input-error @enderror">@error('purpose') <p class="sm-error">{{ $message }}</p> @enderror</div>
+                <div class="sm-field sm-field-wide"><label class="sm-label">Notes</label><textarea name="notes" rows="2" maxlength="2000" class="sm-input">{{ old('notes') }}</textarea></div>
+            </div></div>
+            <div class="sm-form-footer"><button type="submit" class="sm-btn">Record Pledge</button></div>
+        </form>
+    </div></div>
+    <script>var r = document.getElementById('restricted'), b = document.getElementById('purposeBox'); function s() { b.style.display = r.checked ? '' : 'none'; } r.addEventListener('change', s); s();</script>
+</x-app-layout>

@@ -47,9 +47,15 @@
 
             <div class="sm-stack" style="margin-top: 18px;">
                 <a href="{{ route('portal.report', $student) }}" class="sm-btn">Report Card</a>
+                @php $newReport = \App\Support\ReportRelease::recentFor($student); @endphp
+                <a href="{{ $newReport ? route('portal.report', [$student, 'term' => $newReport->term, 'year' => $newReport->year]) : route('portal.report', $student) }}" class="sm-btn">
+                    Report Card
+                    @if ($newReport)<span class="sm-badge sm-badge-light" style="margin: 0 0 0 6px; padding: 1px 8px; font-size: 11px;">New</span>@endif
+                </a>
                 <a href="{{ route('portal.timetable', $student) }}" class="sm-btn sm-btn-outline">Weekly Timetable</a>
                 @if ($showFees)
                     <a href="{{ route('portal.fees', $student) }}" class="sm-btn sm-btn-outline">Fee Statement</a>
+                                    @include('portal._transport_card', ['student' => $student])
                 @endif
             </div>
         </div>
@@ -135,7 +141,9 @@
                 @endif
             </div>
         </div>
-
+        @if ($showFees)
+            @include('portal._support_card', ['student' => $student])
+        @endif
         @if ($showFees && $o['fees'])
             @php $fees = $o['fees']; @endphp
             <div class="sm-panel">

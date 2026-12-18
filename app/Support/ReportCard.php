@@ -54,6 +54,9 @@ class ReportCard
 
         $attendanceByStudent = self::attendanceTotals($students, $term, $year);
 
+        // Evidence highlights and completed support groups, for the learning evidence section
+        $extras = ReportEvidence::forStudents($class, $students, $term, $year);
+
         $commentsByStudent = ReportComment::whereIn('student_id', $students->pluck('id'))
             ->where('term', $term)
             ->where('year', $year)
@@ -141,6 +144,8 @@ class ReportCard
                     ? self::pointsToCode($total / $assessed->count(), $ratings)
                     : null,
                 'attendance' => self::attendanceFor($attendanceByStudent->get($student->id)),
+                'evidence'   => $extras[$student->id]['evidence'] ?? null,
+                'support'    => $extras[$student->id]['support'] ?? [],
                 'comments'   => [
                     'class_teacher' => $comment?->class_teacher_comment,
                     'head_teacher'  => $comment?->head_teacher_comment,

@@ -10,6 +10,7 @@
                 </div>
                 <div class="sm-header-actions">
                     <a href="{{ route('learners.import') }}" class="sm-btn sm-btn-outline">Import CSV</a>
+                    <a href="{{ route('alumni.index') }}" class="sm-btn sm-btn-outline">Alumni &amp; Records</a>
                     <a href="{{ route('students.create') }}" class="sm-btn">
                         <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />

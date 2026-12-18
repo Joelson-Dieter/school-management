@@ -1,0 +1,8 @@
+<div class="sm-grid-2">
+    <div class="sm-field"><label class="sm-label">Name <span>*</span></label><input type="text" name="name" required maxlength="150" value="{{ old('name', $vendor?->name) }}" class="sm-input @error('name') sm-input-error @enderror">@error('name') <p class="sm-error">{{ $message }}</p> @enderror</div>
+    <div class="sm-field"><label class="sm-label">Contact person</label><input type="text" name="contact_person" maxlength="100" value="{{ old('contact_person', $vendor?->contact_person) }}" class="sm-input"></div>
+    <div class="sm-field"><label class="sm-label">Phone</label><input type="text" name="phone" maxlength="30" value="{{ old('phone', $vendor?->phone) }}" class="sm-input"></div>
+    <div class="sm-field"><label class="sm-label">Email</label><input type="email" name="email" maxlength="150" value="{{ old('email', $vendor?->email) }}" class="sm-input @error('email') sm-input-error @enderror">@error('email') <p class="sm-error">{{ $message }}</p> @enderror</div>
+    <div class="sm-field sm-field-full"><label class="sm-label">How to pay them</label><input type="text" name="pay_details" maxlength="200" value="{{ old('pay_details', $vendor?->pay_details) }}" placeholder="Till 123456, or bank and account number" class="sm-input"></div>
+    <div class="sm-field sm-field-full"><label class="sm-label">Notes</label><textarea name="notes" rows="2" maxlength="2000" class="sm-input">{{ old('notes', $vendor?->notes) }}</textarea></div>
+</div>

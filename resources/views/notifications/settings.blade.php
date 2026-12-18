@@ -135,7 +135,7 @@
                         </div>
                         <div class="sm-field">
                             <label class="sm-check"><input type="checkbox" name="support_notices" value="1" @checked($settings['support_notices'] ?? true)> Support group messages</label>
-                            <p class="sm-hint">Tell parents when a learner joins a support group, and send a progress note when it finishes.</p>
+                            <p class="sm-hint">Tell parents when a learner joins a support group, and send a progress note when it finishes. This switch also controls the Extra Support card in the parent portal.</p>
                         </div>
                         <div class="sm-section-title">Absence alerts</div>
 

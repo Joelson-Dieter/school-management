@@ -116,9 +116,7 @@ class SupportNotices
             }
 
             $c          = $counts->get($member->student_id);
-            $attendance = $c && (int) $c->total > 0
-                ? 'Attended ' . (int) $c->present . ' of ' . (int) $c->total . ' sessions.'
-                : '';
+            $attendance = $c ? self::attendanceText((int) $c->present, (int) $c->total) : '';
 
             $created = $created->concat(Notifier::toStudent(
                 $student,
@@ -193,7 +191,13 @@ class SupportNotices
     }
 
     /* ---------------------------------------------------------------- */
-
+    /**
+     * "Attended 4 of 5 sessions." Used by the progress note and the portal, so they match.
+     */
+    public static function attendanceText(int $present, int $total): string
+    {
+        return $total > 0 ? "Attended {$present} of {$total} sessions." : '';
+    }
     private static function vars(RemedialGroup $group, Student $student, array $extra = []): array
     {
         $subject = $group->subject?->name ?: 'the learning area';
@@ -209,7 +213,7 @@ class SupportNotices
         ] + $extra;
     }
 
-    private static function schedule(RemedialGroup $group): string
+    public static function schedule(RemedialGroup $group): string
     {
         $upcoming = $group->start_date && $group->start_date->gte(today()) ? $group->start_date->format('D, d M') : null;
 

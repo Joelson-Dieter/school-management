@@ -140,7 +140,9 @@
                                     @csrf
                                     <button type="submit" class="sm-btn sm-btn-outline" style="width: 100%;">Try Automatic Matching Again</button>
                                 </form>
-
+                                @if (auth()->user()->hasAnyRole(['admin', 'bursar']))
+                                    <a href="{{ route('income.create', ['mpesa' => $tx->id]) }}" class="sm-btn" style="width: 100%; margin-bottom: 18px;">Record as Other Income (donation or hire)</a>
+                                @endif
                                 <form method="POST" action="{{ route('mpesa.transactions.ignore', $tx) }}"
                                       onsubmit="return confirm('Mark this payment as ignored? No receipt will be issued.')">
                                     @csrf

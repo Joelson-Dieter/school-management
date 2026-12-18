@@ -201,7 +201,7 @@ class AssessmentController extends Controller
                 $match = ['assessment_id' => $assessment->id, 'student_id' => (int) $studentId];
 
                 if ($score === null && $level === null && $remarks === null) {
-                    AssessmentResult::where($match)->delete();
+                    AssessmentResult::where($match)->get()->each->delete();
                     continue;
                 }
 

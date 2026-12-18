@@ -23,8 +23,13 @@ class NotificationMessage extends Model
         'fee_reminder'    => 'Fee reminder',
         'absence_alert'   => 'Absence alert',
         'announcement'    => 'Announcement',
+        'staff_notice'    => 'Staff notice',
+        'report_ready'    => 'Report cards ready',
+        'income_receipt'  => 'Receipt for money received',
         'support_joined'   => 'Support group: joined',
         'support_progress' => 'Support group: progress note',
+        'transport_dropped' => 'School bus: dropped off', 'transport_boarded' => 'School bus: boarded', 'transport_delay' =>       'School bus: running late',
+        'transport_cancelled' => 'School bus: cancelled', 'transport_decision' => 'School bus: application decision',
         'test'            => 'Test message',
     ];
 

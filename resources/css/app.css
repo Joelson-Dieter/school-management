@@ -592,6 +592,32 @@ textarea.sm-paste { min-height: 150px; font-family: ui-monospace, Consolas, mono
 @media print {
     .sm-lp-table th, .sm-lp-table td { padding: 6px 8px; }
 }
+/* ---------- Report card: learning evidence and extra support ---------- */
+.sm-evi { margin-top: 24px; break-inside: avoid; page-break-inside: avoid; }
+.sm-evi-line { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: var(--sm-text); }
+.sm-evi-band { display: inline-block; margin-left: 6px; padding: 1px 9px; border: 1px solid var(--sm-border);
+    border-radius: 999px; font-size: 12px; color: var(--sm-muted); }
+.sm-evi-band strong { color: var(--sm-primary); }
+.sm-evi-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.sm-evi-list li { padding: 6px 0; border-bottom: 1px solid #edf1f5; font-size: 13px; line-height: 1.5; color: var(--sm-text);
+    break-inside: avoid; page-break-inside: avoid; }
+.sm-evi-list li:last-child { border-bottom: none; }
+.sm-evi-list .sm-badge { margin-right: 6px; padding: 2px 9px; font-size: 11px; }
+.sm-evi-comment { margin-top: 2px; font-size: 12.5px; font-style: italic; color: var(--sm-muted); }
+/* ---------- Expenses and finance ---------- */
+.sm-lines { width: 100%; border-collapse: collapse; }
+.sm-lines th { padding: 0 8px 8px 0; text-align: left; font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .6px; color: var(--sm-muted); }
+.sm-lines td { padding: 0 8px 8px 0; vertical-align: middle; }
+.sm-lines input { height: 40px; }
+.sm-lines [data-amount] { font-weight: 700; color: var(--sm-primary); white-space: nowrap; }
+.sm-hintbox { display: none; padding: 10px 14px; margin-top: 8px; border-radius: 10px; font-size: 13px; line-height: 1.5;
+    background: var(--sm-primary-tint); border: 1px solid #c3d6ea; color: var(--sm-text); }
+.sm-hintbox.is-on { display: block; }
+.sm-hintbox.is-warn { border-left: 5px solid var(--sm-primary); font-weight: 600; }
+.sm-grand-row td { border-top: 2px solid var(--sm-primary); font-weight: 800; color: var(--sm-primary); }
+.sm-flow-in { color: var(--sm-primary); font-weight: 700; }
+.sm-flow-out { color: #8a1f1f; font-weight: 700; }
 /* ==========================================================
    LIBRARY MANAGEMENT MODULE
    Matches the shared School Management design system

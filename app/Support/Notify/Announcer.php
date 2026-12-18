@@ -172,7 +172,7 @@ class Announcer
         return DB::transaction(function () use ($announcement) {
             $a = Announcement::lockForUpdate()->findOrFail($announcement->id);
 
-            if ($a->status !== 'draft') {
+            if (! in_array($a->status, ['draft', 'pending', 'returned'], true)) {
                 return ['messages' => collect(), 'sms' => 0, 'email' => 0, 'already' => true];
             }
 

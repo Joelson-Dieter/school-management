@@ -141,7 +141,10 @@
                 </div>
             @endif
         </div>
-
+        {{-- Learning evidence and extra support --}}
+        @include('reports._evidence', ['card' => $card, 'student' => $student])
+        @php $revisionNote = \App\Support\Freeze\Freeze::revisionNote((int) $class->id, (int) $term, (int) $year); @endphp
+        @if ($revisionNote)<p class="sm-meta" style="margin: 0 0 10px;">{{ $revisionNote }}</p>@endif
         {{-- Comments --}}
         <div class="sm-comments">
             <div class="sm-comment">

@@ -68,4 +68,14 @@ return [
 
     // true: a teacher submits plans and the headteacher approves or returns them
     'require_approval' => (bool) env('LESSON_PLAN_APPROVAL', true),
+    
+    // Report card: the "learning evidence and extra support" section
+    'report' => [
+        'show'        => (bool) env('REPORT_SHOW_EVIDENCE', true),
+        // true: only evidence the teacher has shared with parents is printed.
+        // Parents and learners always see shared evidence only, whatever this says.
+        'shared_only' => (bool) env('REPORT_EVIDENCE_SHARED_ONLY', true),
+        // Most highlights printed for one learner
+        'highlights'  => 3,
+    ],
 ];

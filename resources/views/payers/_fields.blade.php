@@ -1,0 +1,8 @@
+<div class="sm-grid-2">
+    <div class="sm-field"><label class="sm-label">Name <span>*</span></label><input type="text" name="name" required maxlength="150" value="{{ old('name', $payer?->name) }}" class="sm-input @error('name') sm-input-error @enderror">@error('name') <p class="sm-error">{{ $message }}</p> @enderror</div>
+    <div class="sm-field"><label class="sm-label">Type</label><select name="type" class="sm-input">@foreach (\App\Models\IncomePayer::TYPES as $k => $l)<option value="{{ $k }}" @selected(old('type', $payer?->type ?? 'organisation') === $k)>{{ $l }}</option>@endforeach</select></div>
+    <div class="sm-field"><label class="sm-label">Contact person</label><input type="text" name="contact_person" maxlength="100" value="{{ old('contact_person', $payer?->contact_person) }}" class="sm-input"></div>
+    <div class="sm-field"><label class="sm-label">Phone</label><input type="text" name="phone" maxlength="30" value="{{ old('phone', $payer?->phone) }}" class="sm-input"></div>
+    <div class="sm-field sm-field-full"><label class="sm-label">Email (receipts can be emailed here)</label><input type="email" name="email" maxlength="150" value="{{ old('email', $payer?->email) }}" class="sm-input @error('email') sm-input-error @enderror">@error('email') <p class="sm-error">{{ $message }}</p> @enderror</div>
+    <div class="sm-field sm-field-full"><label class="sm-label">Notes</label><textarea name="notes" rows="2" maxlength="2000" class="sm-input">{{ old('notes', $payer?->notes) }}</textarea></div>
+</div>

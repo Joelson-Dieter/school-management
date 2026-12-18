@@ -477,6 +477,18 @@ class Notifier
 
             return $member === 'supported' ? null : 'The learner is no longer in the group.';
         }
+        if ($message->type === 'report_ready') {
+            $classIds = array_map('intval', $payload['class_ids'] ?? []);
+
+            $stillPublished = $classIds !== [] && DB::table('report_publications')
+                ->whereIn('school_class_id', $classIds)
+                ->where('term', (int) ($payload['term'] ?? 0))
+                ->where('year', (int) ($payload['year'] ?? 0))
+                ->where('status', 'published')
+                ->exists();
+
+            return $stillPublished ? null : 'The report cards were withdrawn.';
+        }
         if ($message->type === 'fee_reminder') {
             $owed = FeeBilling::outstanding((int) ($payload['student_id'] ?? 0))->sum('balance');
 

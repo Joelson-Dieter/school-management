@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use App\Support\Placement;
+use App\Support\ReportRelease;
 
 /**
  * Read-only pages for parents (their children) and learners (themselves).
@@ -51,6 +52,17 @@ class PortalController extends Controller
         [$term, $year] = $this->period($request);
         $class = Placement::apply($student, $year) ?? $class;
         $report = ReportCard::build($class, collect([$student]), $term, $year);
+        // Parents see a term's report card only once it has been published
+        if (! ReportRelease::isOpen($class->id, $term, $year)) {
+            return view('portal.report-pending', [
+                'student'   => $student,
+                'class'     => $class,
+                'term'      => $term,
+                'year'      => $year,
+                'available' => ReportRelease::availableFor($class->id),
+                'children'  => $this->children(),
+            ]);
+        }
 
         return view('portal.report', [
             'student'  => $student,

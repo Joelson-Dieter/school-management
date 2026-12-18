@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
+        \App\Support\Audit::note('export', 'Exported the learner list');
 
 use App\Models\SchoolClass;
 use App\Support\LearnerCsv;

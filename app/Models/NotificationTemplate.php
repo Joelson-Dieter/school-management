@@ -12,6 +12,9 @@ class NotificationTemplate extends Model
         'absence_alert'    => 'Absence alert',
         'support_joined'   => 'Support group: joined',
         'support_progress' => 'Support group: progress note',
+        'transport_dropped' => 'School bus: dropped off', 'transport_boarded' => 'School bus: boarded', 'transport_delay' => 'School bus: running late',
+        'transport_cancelled' => 'School bus: cancelled', 'transport_decision' => 'School bus: application decision',
+        'report_ready'     => 'Report cards ready',
     ];
 
     public const CHANNELS = [
@@ -26,6 +29,8 @@ class NotificationTemplate extends Model
         'absence_alert'    => ['school', 'parent', 'learner', 'class', 'date'],
         'support_joined'   => ['school', 'parent', 'learner', 'class', 'subject', 'topic', 'teacher', 'schedule', 'group'],
         'support_progress' => ['school', 'parent', 'learner', 'class', 'subject', 'topic', 'teacher', 'outcome', 'attendance', 'note', 'group'],
+        ...\App\Support\Transport\TransportNotices::PLACEHOLDERS,
+        'report_ready'     => ['school', 'parent', 'learners', 'term', 'year', 'link'],
     ];
 
     protected $fillable = ['type', 'channel', 'subject', 'body', 'enabled'];
@@ -115,6 +120,16 @@ class NotificationTemplate extends Model
             ],
         ];
 
-        return $text[$type][$channel] ?? ['subject' => null, 'body' => ''];
+        return $text[$type][$channel] ?? \App\Support\Transport\TransportNotices::defaults($type, $channel) ?? ['subject' => null, 'body' => ''];
+        $text['report_ready'] = [
+            'sms' => [
+                'subject' => null,
+                'body'    => '{school}: Term {term} {year} report cards for {learners} are now ready. Log in to the parent portal to view and print: {link}',
+            ],
+            'email' => [
+                'subject' => 'Term {term} report card ready for {learners}',
+                'body'    => "Dear {parent},\n\nThe Term {term}, {year} progress report for {learners} has been published.\n\nYou can view and print it from the parent portal:\n{link}\n\nIf you have trouble logging in, please contact the school office.\n\n{school}",
+            ],
+        ];
     }
 }

@@ -185,6 +185,40 @@
                     </details>
                 @endif
             </div>
+            {{-- Materials and costs --}}
+            @if ($canEdit)
+                @php
+                    $costs = \App\Support\Finance::linked('remedial_group_id', $group->id);
+                    $finance = auth()->user()->hasAnyRole(['admin', 'headteacher', 'bursar']);
+                @endphp
+                <div class="sm-panel no-print">
+                    <div class="sm-panel-head">
+                        <div class="sm-panel-head-row">
+                            <div><h2>Materials and Costs</h2><p>Requests and spending for this group{{ $finance && $costs['total'] > 0 ? ': KES ' . number_format($costs['total'], 2) . ' so far' : '' }}</p></div>
+                            <a href="{{ route('requisitions.create', ['remedial_group' => $group->id]) }}" class="sm-btn sm-btn-sm sm-btn-light">Request Materials</a>
+                        </div>
+                    </div>
+                    <div class="sm-panel-body">
+                        @if ($finance)
+                            @foreach (\App\Models\Income::where('remedial_group_id', $group->id)->where('status', '!=', 'cancelled')->get() as $fund)
+                                <div class="sm-kv"><span><a href="{{ route('income.show', $fund) }}" style="color: var(--sm-primary); font-weight: 600;">{{ $fund->title }}</a><br><small>Funding · {{ $fund->number }}</small></span><span>KES {{ number_format((float) $fund->amount, 2) }}</span></div>
+                            @endforeach
+                        @endif
+                        @forelse ($costs['requisitions'] as $q)
+                            <div class="sm-kv"><span><a href="{{ route('requisitions.show', $q) }}" style="color: var(--sm-primary); font-weight: 600;">{{ $q->title }}</a><br><small>{{ $q->number }}</small></span><span>{{ $q->statusMeta()[0] }}</span></div>
+                        @empty
+                        @endforelse
+                        @if ($finance)
+                            @foreach ($costs['expenses'] as $e)
+                                <div class="sm-kv"><span><a href="{{ route('expenses.show', $e) }}" style="color: var(--sm-primary); font-weight: 600;">{{ $e->description }}</a><br><small>{{ $e->number }} · {{ $e->expense_date->format('d M Y') }}</small></span><span>KES {{ number_format((float) $e->amount, 2) }}</span></div>
+                            @endforeach
+                        @endif
+                        @if ($costs['requisitions']->isEmpty() && (! $finance || $costs['expenses']->isEmpty()))
+                            <p class="sm-meta" style="margin: 0;">Nothing has been requested or spent for this group yet.</p>
+                        @endif
+                    </div>
+                </div>
+            @endif
             {{-- Parents --}}
             @if ($canEdit)
                 @php $notices = \App\Support\Notify\SupportNotices::overview($group); @endphp
@@ -194,7 +228,7 @@
                         <div class="sm-panel-head-row">
                             <div>
                                 <h2>Parents</h2>
-                                <p>Parents are told when the group starts, and get a short progress note when it finishes. Messages never include marks or levels.</p>
+                                <p>Parents are told when the group starts, and get a short progress note when it finishes. They can also find it under Extra Support on their child's page. Nothing shown to parents includes marks, levels or other learners.</p>
                             </div>
                             @if ($open && $notices['enabled'] && $notices['pending'] > 0)
                                 @php $notifyLearnerLabel = $notices['pending'] === 1 ? 'learner' : 'learners'; @endphp
@@ -367,13 +401,19 @@
                         <label class="sm-check">
                             <input type="checkbox" name="send_notes" value="1"
                                    @checked(old('send_notes', $notices['enabled'] && $group->status !== 'completed')) @disabled(! $notices['enabled'])>
-                            Send parents a short progress note ({{ $notices['reachable'] }} of {{ $notices['rows']->count() }} {{ $notices['rows']->count() === 1 ? 'learner' : 'learners' }} can be reached)
+                            Send parents a short progress note by SMS and email ({{ $notices['reachable'] }} of {{ $notices['rows']->count() }} {{ $notices['rows']->count() === 1 ? 'learner' : 'learners' }} can be reached)
+                        </label>
+                        <label class="sm-check" style="margin-top: 10px;">
+                            <input type="checkbox" name="show_portal" value="1"
+                                   @checked(old('show_portal', $notices['enabled'] && ($group->status !== 'completed' || (bool) $group->share_progress))) @disabled(! $notices['enabled'])>
+                            Show the progress note on the parent portal, so parents can find it again
                         </label>
                         <div class="sm-field" style="margin-top: 12px;">
-                            <label class="sm-label">A line for parents (optional, email only)</label>
-                            <textarea name="parent_note" rows="2" maxlength="300" class="sm-input" placeholder="e.g. Thank you for supporting the sessions. Please keep encouraging reading practice at home.">{{ old('parent_note') }}</textarea>
+                            <label class="sm-label">A line for parents (optional, in the email and on the portal)</label>
+                            <textarea name="parent_note" rows="2" maxlength="300" class="sm-input" placeholder="e.g. Thank you for supporting the sessions. Please keep encouraging reading practice at home.">{{ old('parent_note', $group->parent_note) }}</textarea>
                         </div>
                         <p class="sm-hint">The note tells each parent how their child got on in plain words, and how many sessions they attended. It never includes marks or levels.</p>
+
                     </div>
                     <div class="sm-panel-body" style="border-top: 1px solid var(--sm-border);">
                         <div class="sm-field">

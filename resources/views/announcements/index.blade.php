@@ -23,11 +23,29 @@
 
             @include('fees._alerts')
 
+            @if ($ctx['full'] && ($counts['pending'] ?? 0) > 0 && request('status') !== 'pending')
+                <div class="sm-alert">
+                    <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
+                    <div>{{ $counts['pending'] }} {{ $counts['pending'] === 1 ? 'announcement is' : 'announcements are' }} waiting for your approval.
+                        <a href="{{ route('announce.index', ['status' => 'pending']) }}">Review {{ $counts['pending'] === 1 ? 'it' : 'them' }}</a>.</div>
+                </div>
+            @endif
+
+            @if (! $ctx['full'] && ($counts['returned'] ?? 0) > 0 && request('status') !== 'returned')
+                <div class="sm-alert">
+                    <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
+                    <div>{{ $counts['returned'] }} of your announcements {{ $counts['returned'] === 1 ? 'was' : 'were' }} returned with a comment.
+                        <a href="{{ route('announce.index', ['status' => 'returned']) }}">See {{ $counts['returned'] === 1 ? 'it' : 'them' }}</a>.</div>
+                </div>
+            @endif
+
             <div class="sm-tabs">
                 <a href="{{ route('announce.index') }}" class="sm-tab {{ request('status') ? '' : 'is-active' }}">All</a>
-                @foreach (['draft' => 'Drafts', 'published' => 'Sent', 'cancelled' => 'Cancelled'] as $value => $label)
-                    <a href="{{ route('announce.index', ['status' => $value]) }}"
-                       class="sm-tab {{ request('status') === $value ? 'is-active' : '' }}">{{ $label }}</a>
+                @foreach (['pending' => 'Awaiting approval', 'returned' => 'Returned', 'draft' => 'Drafts', 'published' => 'Sent', 'cancelled' => 'Cancelled'] as $value => $label)
+                    @if (($counts[$value] ?? 0) > 0 || request('status') === $value || in_array($value, ['draft', 'published'], true))
+                        <a href="{{ route('announce.index', ['status' => $value]) }}"
+                           class="sm-tab {{ request('status') === $value ? 'is-active' : '' }}">{{ $label }} <small>{{ $counts[$value] ?? 0 }}</small></a>
+                    @endif
                 @endforeach
             </div>
 
@@ -64,7 +82,7 @@
                                             {{ $a->published_at->format('d M Y') }}
                                             <div class="sm-meta">{{ $a->send_at && $a->send_at->isFuture() ? 'Scheduled ' . $a->send_at->format('d M, H:i') : $a->published_at->format('H:i') }}</div>
                                         @else
-                                            <span class="sm-meta">Not sent</span>
+                                            <span class="sm-meta">{{ $a->status === 'pending' && $a->submitted_at ? 'Submitted ' . $a->submitted_at->format('d M, H:i') : 'Not sent' }}</span>
                                         @endif
                                     </td>
                                     <td>
@@ -92,8 +110,12 @@
                                     <td><span class="sm-badge {{ $badge }}">{{ $label }}</span></td>
                                     <td>
                                         <div class="sm-actions">
-                                            <a href="{{ route('announce.show', $a) }}" class="sm-btn sm-btn-sm {{ $a->status === 'draft' ? '' : 'sm-btn-outline' }}">
-                                                {{ $a->status === 'draft' ? 'Review' : 'Open' }}
+                                            @php
+                                                $reviewing = $ctx['full'] && $a->status === 'pending' && (int) $a->created_by !== (int) auth()->id();
+                                                $continuing = (int) $a->created_by === (int) auth()->id() && in_array($a->status, ['draft', 'returned'], true);
+                                            @endphp
+                                            <a href="{{ route('announce.show', $a) }}" class="sm-btn sm-btn-sm {{ $reviewing || $continuing ? '' : 'sm-btn-outline' }}">
+                                                {{ $reviewing ? 'Review' : ($continuing ? 'Continue' : 'Open') }}
                                             </a>
                                         </div>
                                     </td>

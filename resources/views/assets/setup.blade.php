@@ -1,0 +1,25 @@
+<x-app-layout>
+    <div class="sm-page"><div class="sm-wrap">
+        <div class="sm-header"><div><h1 class="sm-title">Assets Setup</h1><p class="sm-subtitle">Categories, with how long each lasts, and the places assets are kept.</p></div></div>
+        @include('assets._nav')
+        @include('fees._alerts')
+
+        <div class="sm-panel"><div class="sm-panel-head"><div><h2>Categories</h2><p>The useful life drives depreciation. The starting figures are rough guides: set them to what is true for your school.</p></div></div>
+            <div class="sm-table-wrap"><table class="sm-table" style="min-width: 720px;"><thead><tr><th>Category</th><th>Prefix</th><th style="width: 120px;">Life (years)</th><th style="width: 120px;">Value left %</th><th class="sm-num">Assets</th><th></th></tr></thead>
+                <tbody>@foreach ($categories as $c)
+                    <tr style="{{ $c->active ? '' : 'opacity: .55;' }}"><form method="POST" action="{{ route('assets.setup.category.update', $c) }}">@csrf @method('PUT')
+                        <td><input type="text" name="name" value="{{ $c->name }}" required maxlength="100" class="sm-input" style="height: 38px;"></td><td><strong>{{ $c->prefix }}</strong></td>
+                        <td><input type="number" name="useful_life_years" value="{{ $c->useful_life_years }}" min="0.5" step="0.5" required class="sm-input" style="height: 38px;"></td><td><input type="number" name="residual_percent" value="{{ $c->residual_percent }}" min="0" max="100" class="sm-input" style="height: 38px;"></td>
+                        <td class="sm-num">{{ $c->assets_count }}</td><td style="white-space: nowrap;"><button type="submit" class="sm-btn sm-btn-sm">Save</button></form> <form method="POST" action="{{ route('assets.setup.category.toggle', $c) }}" style="display: inline;">@csrf<button type="submit" class="sm-btn sm-btn-sm sm-btn-outline">{{ $c->active ? 'Hide' : 'Show' }}</button></form></td></tr>@endforeach</tbody></table></div>
+            <form method="POST" action="{{ route('assets.setup.category.store') }}" class="sm-inline-form" style="border-bottom: none; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 8px; align-items: end;">@csrf
+                <div><label class="sm-label">New category</label><input type="text" name="name" required maxlength="100" class="sm-input"></div><div><label class="sm-label">Prefix</label><input type="text" name="prefix" required maxlength="6" class="sm-input" placeholder="FUR"></div>
+                <div><label class="sm-label">Life (years)</label><input type="number" name="useful_life_years" required min="0.5" step="0.5" value="5" class="sm-input"></div><div><label class="sm-label">Value left %</label><input type="number" name="residual_percent" min="0" max="100" value="0" class="sm-input"></div><button type="submit" class="sm-btn">Add</button></form></div>
+
+        <div class="sm-panel"><div class="sm-panel-head"><div class="sm-panel-head-row"><div><h2>Locations</h2></div><form method="POST" action="{{ route('assets.setup.classes') }}">@csrf<button type="submit" class="sm-btn sm-btn-sm sm-btn-light">Add a Location for Each Class</button></form></div></div>
+            <div class="sm-table-wrap"><table class="sm-table" style="min-width: 560px;"><tbody>@foreach ($locations as $l)
+                <tr style="{{ $l->active ? '' : 'opacity: .55;' }}"><form method="POST" action="{{ route('assets.setup.location.update', $l) }}">@csrf @method('PUT')
+                    <td><input type="text" name="name" value="{{ $l->name }}" required maxlength="100" class="sm-input" style="height: 38px;"></td><td style="width: 170px;"><select name="kind" class="sm-input" style="height: 38px;">@foreach (config('assets.location_kinds') as $k => $label)<option value="{{ $k }}" @selected($l->kind === $k)>{{ $label }}</option>@endforeach</select></td>
+                    <td class="sm-num">{{ $l->live }} {{ $l->live === 1 ? 'record' : 'records' }}</td><td style="white-space: nowrap;"><button type="submit" class="sm-btn sm-btn-sm">Save</button></form> <form method="POST" action="{{ route('assets.setup.location.toggle', $l) }}" style="display: inline;">@csrf<button type="submit" class="sm-btn sm-btn-sm sm-btn-outline">{{ $l->active ? 'Hide' : 'Show' }}</button></form></td></tr>@endforeach</tbody></table></div>
+            <form method="POST" action="{{ route('assets.setup.location.store') }}" class="sm-inline-form" style="border-bottom: none; display: grid; grid-template-columns: 2fr 1fr auto; gap: 8px; align-items: end;">@csrf<div><label class="sm-label">New location</label><input type="text" name="name" required maxlength="100" class="sm-input"></div><div><label class="sm-label">Kind</label><select name="kind" class="sm-input">@foreach (config('assets.location_kinds') as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach</select></div><button type="submit" class="sm-btn">Add</button></form></div>
+    </div></div>
+</x-app-layout>

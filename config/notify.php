@@ -5,6 +5,10 @@ return [
     // Printed in every message
     'school_name' => env('NOTIFY_SCHOOL_NAME', env('APP_NAME', 'School')),
 
+    // true: announcements from class teachers wait for the headteacher's approval.
+    // false: class teachers send directly. Administrators and the headteacher always send directly.
+    'announcement_approval' => (bool) env('ANNOUNCEMENT_APPROVAL', true),    
+
     // log: write messages to the database and log file only (no real SMS)
     // africastalking: send through Africa's Talking
     'sms_driver' => env('SMS_DRIVER', 'log'),

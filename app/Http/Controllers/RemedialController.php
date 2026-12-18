@@ -504,7 +504,10 @@ class RemedialController extends Controller
         $members  = $group->members()->where('status', '!=', 'dropped')->get();
         $standing = Remedial::standing($group, $members->pluck('student_id')->all());
 
-        DB::transaction(function () use ($group, $data, $members, $standing) {
+        $share      = $request->boolean('show_portal');
+        $parentNote = trim((string) ($data['parent_note'] ?? '')) ?: null;
+
+        DB::transaction(function () use ($group, $data, $members, $standing, $share, $parentNote) {
             foreach ($members as $m) {
                 $status = $data['outcome'][$m->id] ?? 'supported';
 
@@ -518,7 +521,9 @@ class RemedialController extends Controller
             $group->update([
                 'status'       => 'completed',
                 'completed_at' => now(),
-                'closing_note' => $data['closing_note'] ?? null,
+                'closing_note'   => $data['closing_note'] ?? null,
+                'parent_note'    => $parentNote,
+                'share_progress' => $share,
             ]);
         });
 

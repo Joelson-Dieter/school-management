@@ -30,7 +30,7 @@ class DashboardController extends Controller
     /** First match wins when a user has several roles */
     private const PRIORITY = ['admin', 'headteacher', 'bursar', 'teacher', 'parent', 'student'];
 
-    public function index(Request $request): View
+    public function index(Request $request): View|\Illuminate\Http\RedirectResponse
     {
         $user  = $request->user();
         $roles = array_values(array_filter(self::PRIORITY, fn ($r) => $user->hasRole($r)));
@@ -45,6 +45,30 @@ class DashboardController extends Controller
         ];
 
         if (! $role) {
+            // Staff with only a working role go straight to their own area
+            if ($user->hasRole('storekeeper')) {
+                return redirect()->route('stores.index');
+            }
+
+            if ($user->hasRole('counsellor')) {
+                return redirect()->route('welfare.index');
+            }
+            if ($user->hasRole('fundraiser')) {
+                return redirect()->route('donors.index');
+            }
+            if ($user->hasRole('maintenance')) {
+                return redirect()->route('maintenance.index');
+            }
+            if ($user->hasRole('board')) {
+                return redirect()->route('board.index');
+            }
+            if ($user->hasRole('driver')) {
+                return redirect()->route('transport.driver');
+            }
+
+            if ($user->hasRole('transport')) {
+                return redirect()->route('transport.index');
+            }
             return view('dashboards.none', $base);
         }
 

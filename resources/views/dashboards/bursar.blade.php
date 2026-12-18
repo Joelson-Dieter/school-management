@@ -10,6 +10,24 @@
                 'chips'    => ["Term {$term}, {$year}", $rate . '% collected this term'],
                 'action'   => ['url' => route('payments.create'), 'label' => 'Record Payment'],
             ])
+            @php $fin = \App\Support\Finance::snapshot(); @endphp
+            @if ($fin['unpaid_count'] > 0 || $fin['pending_count'] > 0 || $fin['requisitions_to_buy'] > 0 || $fin['sponsor']['owed_count'] > 0 || $fin['sponsor']['pledges_overdue'] > 0 just before the closing )$fin['over']->isNotEmpty() || $fin['income_due']['count'] > 0 || $fin['payroll_to_pay'] > 0 || $fin['recurring_due'] > 0 || $fin['stock']['low'] > 0 || $fin['stock']['expiring'] > 0)
+                <div class="sm-panel">
+                    <div class="sm-panel-head"><div class="sm-panel-head-row"><div><h2>Expenses</h2><p>Term {{ $fin['term'] }}, {{ $fin['year'] }}</p></div><a href="{{ route('expenses.index') }}" class="sm-btn sm-btn-sm sm-btn-light">Open Expenses</a></div></div>
+                    <div class="sm-panel-body">
+                        @if ($fin['assets']['jobs_open'] > 0 || $fin['assets']['warranty'] > 0 || $fin['assets']['disposals'] > 0)<div class="sm-kv"><span>Assets: {{ $fin['assets']['jobs_open'] }} open {{ $fin['assets']['jobs_open'] === 1 ? 'job' : 'jobs' }} ({{ $fin['assets']['jobs_urgent'] }} urgent), {{ $fin['assets']['warranty'] }} {{ $fin['assets']['warranty'] === 1 ? 'warranty' : 'warranties' }} ending</span><span><a href="{{ route('maintenance.index') }}" style="color: var(--sm-primary); font-weight: 600;">Open</a></span></div>@endif
+                        @if ($fin['sponsor']['owed_count'] > 0 || $fin['sponsor']['pledges_overdue'] > 0|| $fin['assets']['jobs_open'] > 0 || $fin['assets']['disposals'] > 0)<div class="sm-kv"><span>Sponsors owe KES {{ number_format($fin['sponsor']['owed'], 2) }}, and {{ $fin['sponsor']['pledges_overdue'] }} pledged {{ $fin['sponsor']['pledges_overdue'] === 1 ? 'payment is' : 'payments are' }} overdue</span><span><a href="{{ route('sponsor.dues') }}" style="color: var(--sm-primary); font-weight: 600;">Open</a></span></div>@endif
+                        @if ($fin['stock']['low'] > 0 || $fin['stock']['expiring'] > 0)<div class="sm-kv"><span>Stores: {{ $fin['stock']['low'] }} low, {{ $fin['stock']['expiring'] }} expiring</span><span><a href="{{ route('stores.index') }}" style="color: var(--sm-primary); font-weight: 600;">Open Stores</a></span></div>@endif
+                        @if ($fin['recurring_due'] > 0)<div class="sm-kv"><span>Recurring bills and income to confirm</span><span><a href="{{ route('recurring.index') }}" style="color: var(--sm-primary); font-weight: 600;">{{ $fin['recurring_due'] }}</a></span></div>@endif
+                        @if ($fin['payroll_to_pay'] > 0)<div class="sm-kv"><span>Approved payroll waiting for salary payment</span><span><a href="{{ route('payroll.index') }}" style="color: var(--sm-primary); font-weight: 600;">Open payroll</a></span></div>@endif
+                        @if ($fin['income_due']['count'] > 0)<div class="sm-kv"><span>Expected income past its date</span><span><a href="{{ route('income.index', ['overdue' => 1]) }}" style="color: var(--sm-primary); font-weight: 600;">{{ $fin['income_due']['count'] }}</a> (KES {{ number_format($fin['income_due']['amount']) }})</span></div>@endif
+                        @if ($fin['unpaid_count'] > 0)<div class="sm-kv"><span>Approved and waiting to be paid</span><span>{{ $fin['unpaid_count'] }} (KES {{ number_format($fin['unpaid_amount']) }})</span></div>@endif
+                        @if ($fin['pending_count'] > 0)<div class="sm-kv"><span>Waiting for the headteacher's approval</span><span>{{ $fin['pending_count'] }}</span></div>@endif
+                        @if ($fin['requisitions_to_buy'] > 0)<div class="sm-kv"><span>Approved requests to buy</span><span><a href="{{ route('requisitions.index', ['status' => 'approved']) }}" style="color: var(--sm-primary); font-weight: 600;">{{ $fin['requisitions_to_buy'] }}</a></span></div>@endif
+                        @foreach ($fin['over']->take(3) as $o)<div class="sm-kv"><span>{{ $o['category'] }}: budget {{ $o['percent'] >= 100 ? 'used up' : 'nearly used' }}</span><span class="{{ $o['percent'] >= 100 ? 'sm-over' : '' }}">{{ $o['percent'] }}%</span></div>@endforeach
+                    </div>
+                </div>
+            @endif
             @php $mpesaPending = config('mpesa.enabled') ? \App\Models\MpesaTransaction::where('status', 'unmatched')->count() : 0; @endphp
             @if ($mpesaPending > 0)
                 <div class="sm-alert">
